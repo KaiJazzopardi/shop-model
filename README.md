@@ -377,3 +377,64 @@ Model versions remain fixed, while aliases can be reassigned without retraining 
 - PostgreSQL `mlflow` database: experiment and registry metadata.
 - Docker `mlflow-artifacts` volume: trained models and associated artifacts.
 - Docker `db-data` volume: PostgreSQL database storage.
+
+## Serving Models from the Registry (Stage 15)
+
+The application image contains code and dependencies only. The trained model is retrieved from the MLflow registry when the API starts.
+
+Application versions and model versions are managed independently.
+
+### Start the application
+
+```bash
+make up
+```
+
+### Liveness and readiness
+
+```bash
+curl -i localhost:8888/health
+curl -i localhost:8888/ready
+```
+
+- `/health`: Indicates whether the API process is running.
+- `/ready`: Indicates whether a model has been successfully loaded. Returns HTTP 503 until the application is ready.
+- `/predict`: Returns HTTP 503 if no model is loaded.
+
+The API loads the model in a background thread and retries after five seconds if loading fails.
+
+### Model rollback
+
+Switch to a previous registered model version:
+
+```bash
+make champion V=1
+```
+
+This moves the champion alias and restarts the API without rebuilding the Docker image or retraining the model.
+
+Verify the deployed model:
+
+```bash
+curl -i localhost:8888/ready
+```
+
+Restore Version 2:
+
+```bash
+make champion V=2
+```
+
+The API resolves the champion alias only during startup. Changing the alias alone does not change the model currently being served.
+
+### Prediction traceability
+
+Each prediction returns its exact registered model version, which is also stored in PostgreSQL.
+
+Inspect recent predictions:
+
+```bash
+docker compose exec db psql -U shop -d shop -c "SELECT price, probability, model_version FROM predictions ORDER BY id DESC LIMIT 3;"
+```
+
+The registered version can be traced back to its original MLflow run, training parameters, evaluation metrics, Git commit and dataset fingerprints.
