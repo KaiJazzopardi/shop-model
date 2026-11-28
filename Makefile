@@ -34,6 +34,14 @@ version:
 	@echo $(VERSION)
 
 ci: lint test validate gate build
+
 publish:
 	docker push $(IMAGE):$(VERSION)
 	docker push $(IMAGE):$(VERSION)-$(GIT_SHA)
+
+train:
+	shop-train
+
+
+register: train
+	shop-registry register
