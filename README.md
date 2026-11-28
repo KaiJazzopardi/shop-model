@@ -288,3 +288,92 @@ GitHub Actions automatically builds and publishes the new version.
 `docker pull ghcr.io/kaijazzopardi/shop-model:0.4.0`
 
 The published image must be compatible with the target machine's architecture.
+
+## Experiment Tracking and Model Registry (Stage 14)
+
+### Start the services
+
+Start the API, PostgreSQL and MLflow:
+
+```bash
+docker compose up -d --build
+```
+
+To also start Prometheus and Grafana:
+
+```bash
+docker compose --profile monitoring up -d
+```
+
+Access the MLflow interface at http://localhost:5000.
+
+### Train and track models
+
+Activate the Python virtual environment:
+
+```bash
+source .venv/bin/activate
+```
+
+Train using the default configuration:
+
+```bash
+make train
+```
+
+Alternatively, override the training window:
+
+```bash
+shop-train --train-start none
+shop-train --train-start 2026-06-01
+shop-train --train-start 2026-08-03
+```
+
+Each run records parameters, holdout metrics, Git state, dataset fingerprints, quality gate results and the trained model in MLflow.
+
+### Register models
+
+Ensure that the training code is committed before training a model intended for registration.
+
+Train and register a model:
+
+```bash
+make register
+```
+
+Alternatively, register the latest recorded run:
+
+```bash
+shop-registry register
+```
+
+Register a specific existing run:
+
+```bash
+shop-registry register --run-id RUN_ID
+```
+
+The registration script rejects models that fail the quality gate or were trained with uncommitted tracked changes.
+
+### Manage model aliases
+
+Assign or move aliases:
+
+```bash
+shop-registry alias champion 2
+shop-registry alias challenger 1
+```
+
+Display registered versions and aliases:
+
+```bash
+shop-registry show
+```
+
+Model versions remain fixed, while aliases can be reassigned without retraining models.
+
+### Persistent storage
+
+- PostgreSQL `mlflow` database: experiment and registry metadata.
+- Docker `mlflow-artifacts` volume: trained models and associated artifacts.
+- Docker `db-data` volume: PostgreSQL database storage.
