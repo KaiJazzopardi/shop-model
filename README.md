@@ -459,3 +459,13 @@ To restore a release, start from a clean working tree on a separate branch.
 Run `git restore --source kg-v1.0 -- kg/` to restore the catalogue files from
 that tag, then run `make kg-check`. Compare the printed fingerprint with
 `git tag -n kg-v1.0` to verify that the rebuilt graph matches the release.
+
+## The ontology and the shapes
+
+`kg/ontology.ttl` defines what shop relationships mean. Run `make kg-infer`
+to see what facts follow from those definitions.
+
+`kg/shapes.ttl` defines what valid catalogue records must look like.
+Run `make kg-validate` to check the shop's catalogue, or
+`make kg-validate BATCH=incoming/harbour-cookware.csv` to test an incoming
+batch before acceptance. CI runs validation on the shop's catalogue.
