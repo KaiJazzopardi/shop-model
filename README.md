@@ -497,3 +497,18 @@ Both routes scored 0.567 recall@3 on the main suite. On the challenge suite,
 TF–IDF scored 0.583 and LSA scored 0.292. Neither retrieved the general timber
 care note for the original walnut-board question, and both returned passages
 for both unanswerable challenge questions.
+
+## Stage 21 — Graph retrieval and evidence service
+
+`make retrieval-index` checks the catalogue, document links, and reviewed aliases.
+`make retrieve R=graph` returns evidence with the graph paths it followed.
+`make retrieve R=hybrid` uses text search when graph retrieval finds no evidence.
+`make retrieval-verify` checks structured claims against the current graph.
+
+At K=3, graph expansion raised main-suite recall from 0.133 for direct links
+to 0.867. Hybrid reached 1.000 on the main suite and 0.917 on the challenge
+suite, but returned passages for both unanswerable challenge questions.
+
+`make retrieval-serve` runs the evidence API on 127.0.0.1:8890.
+It returns passages, graph paths, and input fingerprints for another application
+to use. It returns HTTP 503 when the index is stale.
