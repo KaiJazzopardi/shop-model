@@ -33,7 +33,7 @@ up:
 version:
 	@echo $(VERSION)
 
-ci: lint test validate gate kg-check kg-validate build
+ci: lint test validate gate kg-check kg-validate retrieval-index build
 
 publish:
 	docker push $(IMAGE):$(VERSION)
@@ -127,3 +127,21 @@ kg-propose:
 
 kg-publish: kg-check
 	shop-supply publish
+
+.PHONY: retrieval-index retrieve retrieval-eval
+
+Q ?= How do I clean the walnut serving board?
+R ?= vector
+K ?= 3
+SUITE ?= main
+NEURAL ?= 0
+export Q R K SUITE
+
+retrieval-index: kg-check kg-validate
+	shop-retrieve index
+
+retrieve:
+	shop-retrieve search --query "$$Q" --route "$$R" --k "$$K"
+
+retrieval-eval:
+	shop-retrieve eval --k "$$K" --suite "$$SUITE" $(if $(filter 1,$(NEURAL)),--neural)
