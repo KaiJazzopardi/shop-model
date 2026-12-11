@@ -469,3 +469,17 @@ to see what facts follow from those definitions.
 Run `make kg-validate` to check the shop's catalogue, or
 `make kg-validate BATCH=incoming/harbour-cookware.csv` to test an incoming
 batch before acceptance. CI runs validation on the shop's catalogue.
+
+## Accepting a batch
+
+Review `kg/supplier_map.csv` to decide which supplier IDs are new products
+and which match existing products. Record approved field changes in
+`incoming/<batch>.corrections.csv`. The rules in `kg/shapes.ttl` must pass
+before the importer writes the accepted products and their source records.
+
+Run `make kg-plan BATCH=incoming/harbour-cookware.csv` to preview the decisions.
+Run `make kg-accept BATCH=incoming/harbour-cookware.csv` to apply them.
+
+To verify a rollback, start from a clean working tree on a temporary branch.
+Restore the catalogue with `git restore --source kg-v1.0 -- kg/`, run
+`make kg-check`, and compare the fingerprint with `git tag -n kg-v1.0`.
