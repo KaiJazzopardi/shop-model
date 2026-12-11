@@ -16,3 +16,5 @@ __pycache__/
 
 # macOS-generated files
 .DS_Store
+
+kg/build/

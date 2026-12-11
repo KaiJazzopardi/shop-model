@@ -449,3 +449,13 @@ The catalogue has its own version in `kg/schema.yaml`. To release a reviewed cha
 update that version and run `make kg-release` from a clean working tree. This runs
 the tests and creates an annotated Git tag such as `kg-v1.0`. Publish the tag with
 `git push origin kg-v1.0`, using the new version when it changes.
+
+## The knowledge graph
+
+Run `make kg-check` to rebuild `kg/build/shop.nt` from the catalogue and listing
+history, verify that reloading produces the same file, and run the SPARQL checks.
+
+To restore a release, start from a clean working tree on a separate branch.
+Run `git restore --source kg-v1.0 -- kg/` to restore the catalogue files from
+that tag, then run `make kg-check`. Compare the printed fingerprint with
+`git tag -n kg-v1.0` to verify that the rebuilt graph matches the release.
