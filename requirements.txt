@@ -41,6 +41,8 @@ psycopg-binary==3.3.6
 pyasn1==0.6.5
 pyasn1_modules==0.4.2
 pycparser==3.12
+pyparsing==3.3.3
+rdflib==7.6.0
 pydantic==2.14.2
 pydantic_core==2.50.2
 Pygments==2.21.0

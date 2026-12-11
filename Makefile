@@ -33,7 +33,7 @@ up:
 version:
 	@echo $(VERSION)
 
-ci: lint test validate gate build
+ci: lint test validate gate kg-check build
 
 publish:
 	docker push $(IMAGE):$(VERSION)
@@ -69,8 +69,29 @@ sales:
 kg-version:
 	@echo $(KG_VERSION)
 
-kg-release: test
+
+STORE_SHA = $$(sha256sum kg/build/shop.nt | cut -c1-16)
+
+kg-release: test kg-check
 	@git diff --quiet HEAD || \
 		{ echo "Commit your changes before releasing the knowledge."; exit 1; }
-	git tag -a kg-v$(KG_VERSION) -m "Shop knowledge $(KG_VERSION)"
+	git tag -a kg-v$(KG_VERSION) \
+		-m "Shop knowledge $(KG_VERSION); store sha256 $(STORE_SHA)"
 	@echo "Push the tag with: git push origin kg-v$(KG_VERSION)"
+
+.PHONY: kg-load kg-count kg-ask kg-clean kg-check
+
+kg-load:
+	shop-kg load
+
+kg-count:
+	shop-kg count
+
+kg-ask:
+	shop-kg ask
+
+kg-clean:
+	rm -f kg/build/shop.nt
+
+kg-check:
+	shop-kg check
