@@ -438,3 +438,14 @@ docker compose exec db psql -U shop -d shop -c "SELECT price, probability, model
 ```
 
 The registered version can be traced back to its original MLflow run, training parameters, evaluation metrics, Git commit and dataset fingerprints.
+
+## The knowledge layer
+
+The files in `kg/` describe products, categories, materials, and their relationships.
+Changes go through a pull request. CI checks the files against the catalogue schema
+and verifies that the catalogue gives the expected answers to the shop’s questions.
+
+The catalogue has its own version in `kg/schema.yaml`. To release a reviewed change,
+update that version and run `make kg-release` from a clean working tree. This runs
+the tests and creates an annotated Git tag such as `kg-v1.0`. Publish the tag with
+`git push origin kg-v1.0`, using the new version when it changes.
