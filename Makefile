@@ -49,3 +49,28 @@ register: train
 champion:
 	shop-registry alias champion $(V)
 	docker compose restart api
+
+.PHONY: ask profile sales kg-version kg-release
+
+ROUTE ?= both
+SHOW ?=
+BY ?= department
+KG_VERSION := $(shell sed -n 's/^version: "\(.*\)"$$/\1/p' kg/schema.yaml)
+
+ask:
+	shop-ask questions --route $(ROUTE) $(SHOW)
+
+profile:
+	shop-ask profile
+
+sales:
+	shop-ask sales --by $(BY)
+
+kg-version:
+	@echo $(KG_VERSION)
+
+kg-release: test
+	@git diff --quiet HEAD || \
+		{ echo "Commit your changes before releasing the knowledge."; exit 1; }
+	git tag -a kg-v$(KG_VERSION) -m "Shop knowledge $(KG_VERSION)"
+	@echo "Push the tag with: git push origin kg-v$(KG_VERSION)"
