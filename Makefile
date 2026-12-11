@@ -33,7 +33,7 @@ up:
 version:
 	@echo $(VERSION)
 
-ci: lint test validate gate kg-check build
+ci: lint test validate gate kg-check kg-validate build
 
 publish:
 	docker push $(IMAGE):$(VERSION)
@@ -95,3 +95,16 @@ kg-clean:
 
 kg-check:
 	shop-kg check
+
+.PHONY: kg-try kg-infer kg-validate
+
+BATCH ?=
+
+kg-try:
+	shop-intake try --batch $(BATCH)
+
+kg-infer:
+	shop-intake infer $(if $(BATCH),--batch $(BATCH))
+
+kg-validate:
+	shop-intake validate $(if $(BATCH),--batch $(BATCH))
