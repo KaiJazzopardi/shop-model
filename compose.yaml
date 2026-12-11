@@ -55,6 +55,17 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  graphdb:
+    image: ontotext/graphdb:11.3.1
+    environment:
+      GDB_HEAP_SIZE: 1g
+    ports:
+      - "7200:7200"
+    volumes:
+      - graphdb-data:/opt/graphdb/home
+      - "${GRAPHDB_LICENSE:-./graphdb.license}:/opt/graphdb/home/conf/graphdb.license:ro"
 volumes:
   db-data:
   mlflow-artifacts:
+  graphdb-data:

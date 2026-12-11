@@ -5,7 +5,7 @@ on:
   pull_request:
 
 permissions:
- contents: read
+ contents: write
  packages: write 
 
 jobs:
@@ -37,3 +37,27 @@ jobs:
 
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: make publish IMAGE="$IMAGE"
+
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        name: Release the knowledge if its version is new
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(make -s kg-version)
+          if git ls-remote --exit-code --tags origin "refs/tags/kg-v$VERSION" > /dev/null; then
+            echo "Shop knowledge $VERSION is already released."
+          else
+            STATUS=$?
+            if [ "$STATUS" -ne 2 ]; then
+              echo "Could not check the release tag on GitHub." >&2
+              exit "$STATUS"
+            fi
+            SHA=$(sha256sum kg/build/shop.nt | cut -c1-16)
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "kg-v$VERSION" -m "Shop knowledge $VERSION; store sha256 $SHA"
+            git push origin "refs/tags/kg-v$VERSION"
+            gh release create "kg-v$VERSION" kg/build/shop.nt --verify-tag \
+              --title "Shop knowledge $VERSION" \
+              --notes "Store sha256 $SHA. Released by the run that checked it."
+          fi

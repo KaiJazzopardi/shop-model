@@ -108,3 +108,22 @@ kg-infer:
 
 kg-validate:
 	shop-intake validate $(if $(BATCH),--batch $(BATCH))
+
+.PHONY: kg-plan kg-accept kg-source kg-propose kg-publish
+
+PRODUCT ?=
+
+kg-plan:
+	shop-supply plan --batch $(BATCH)
+
+kg-accept:
+	shop-supply accept --batch $(BATCH)
+
+kg-source:
+	shop-supply source $(if $(PRODUCT),--product $(PRODUCT))
+
+kg-propose:
+	shop-supply propose --batch $(BATCH)
+
+kg-publish: kg-check
+	shop-supply publish
