@@ -6,3 +6,5 @@ CREATE TABLE predictions (
     probability DOUBLE PRECISION NOT NULL,
     model_version TEXT NOT NULL
 );
+
+CREATE DATABASE mlflow;

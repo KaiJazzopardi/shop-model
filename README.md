@@ -288,3 +288,164 @@ GitHub Actions automatically builds and publishes the new version.
 `docker pull ghcr.io/kaijazzopardi/shop-model:0.4.0`
 
 The published image must be compatible with the target machine's architecture.
+
+## Experiment Tracking and Model Registry (Stage 14)
+
+### Start the services
+
+Start the API, PostgreSQL and MLflow:
+
+```bash
+docker compose up -d --build
+```
+
+To also start Prometheus and Grafana:
+
+```bash
+docker compose --profile monitoring up -d
+```
+
+Access the MLflow interface at http://localhost:5000.
+
+### Train and track models
+
+Activate the Python virtual environment:
+
+```bash
+source .venv/bin/activate
+```
+
+Train using the default configuration:
+
+```bash
+make train
+```
+
+Alternatively, override the training window:
+
+```bash
+shop-train --train-start none
+shop-train --train-start 2026-06-01
+shop-train --train-start 2026-08-03
+```
+
+Each run records parameters, holdout metrics, Git state, dataset fingerprints, quality gate results and the trained model in MLflow.
+
+### Register models
+
+Ensure that the training code is committed before training a model intended for registration.
+
+Train and register a model:
+
+```bash
+make register
+```
+
+Alternatively, register the latest recorded run:
+
+```bash
+shop-registry register
+```
+
+Register a specific existing run:
+
+```bash
+shop-registry register --run-id RUN_ID
+```
+
+The registration script rejects models that fail the quality gate or were trained with uncommitted tracked changes.
+
+### Manage model aliases
+
+Assign or move aliases:
+
+```bash
+shop-registry alias champion 2
+shop-registry alias challenger 1
+```
+
+Display registered versions and aliases:
+
+```bash
+shop-registry show
+```
+
+Model versions remain fixed, while aliases can be reassigned without retraining models.
+
+### Persistent storage
+
+- PostgreSQL `mlflow` database: experiment and registry metadata.
+- Docker `mlflow-artifacts` volume: trained models and associated artifacts.
+- Docker `db-data` volume: PostgreSQL database storage.
+
+## Serving Models from the Registry (Stage 15)
+
+The application image contains code and dependencies only. The trained model is retrieved from the MLflow registry when the API starts.
+
+Application versions and model versions are managed independently.
+
+### Start the application
+
+```bash
+make up
+```
+
+### Liveness and readiness
+
+```bash
+curl -i localhost:8888/health
+curl -i localhost:8888/ready
+```
+
+- `/health`: Indicates whether the API process is running.
+- `/ready`: Indicates whether a model has been successfully loaded. Returns HTTP 503 until the application is ready.
+- `/predict`: Returns HTTP 503 if no model is loaded.
+
+The API loads the model in a background thread and retries after five seconds if loading fails.
+
+### Model rollback
+
+Switch to a previous registered model version:
+
+```bash
+make champion V=1
+```
+
+This moves the champion alias and restarts the API without rebuilding the Docker image or retraining the model.
+
+Verify the deployed model:
+
+```bash
+curl -i localhost:8888/ready
+```
+
+Restore Version 2:
+
+```bash
+make champion V=2
+```
+
+The API resolves the champion alias only during startup. Changing the alias alone does not change the model currently being served.
+
+### Prediction traceability
+
+Each prediction returns its exact registered model version, which is also stored in PostgreSQL.
+
+Inspect recent predictions:
+
+```bash
+docker compose exec db psql -U shop -d shop -c "SELECT price, probability, model_version FROM predictions ORDER BY id DESC LIMIT 3;"
+```
+
+The registered version can be traced back to its original MLflow run, training parameters, evaluation metrics, Git commit and dataset fingerprints.
+
+## The knowledge layer
+
+The files in `kg/` describe products, categories, materials, and their relationships.
+Changes go through a pull request. CI checks the files against the catalogue schema
+and verifies that the catalogue gives the expected answers to the shop’s questions.
+
+The catalogue has its own version in `kg/schema.yaml`. To release a reviewed change,
+update that version and run `make kg-release` from a clean working tree. This runs
+the tests and creates an annotated Git tag such as `kg-v1.0`. Publish the tag with
+`git push origin kg-v1.0`, using the new version when it changes.
