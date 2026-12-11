@@ -21,3 +21,5 @@ kg/build/
 
 graphdb.license
 incoming/*.proposed.csv
+
+retrieval/build/

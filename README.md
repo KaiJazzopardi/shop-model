@@ -483,3 +483,17 @@ Run `make kg-accept BATCH=incoming/harbour-cookware.csv` to apply them.
 To verify a rollback, start from a clean working tree on a temporary branch.
 Restore the catalogue with `git restore --source kg-v1.0 -- kg/`, run
 `make kg-check`, and compare the fingerprint with `git tag -n kg-v1.0`.
+
+## Stage 20 — Document retrieval
+
+`retrieval/documents.yaml` contains 24 passages, with reviewed links to catalogue
+entities where relevant. `make retrieval-index` builds a reproducible snapshot
+tied to catalogue v1.1 and document collection v1.0.
+
+Run `make retrieve R=vector` for TF–IDF or `make retrieve R=dense` for LSA.
+Use `make retrieval-eval K=3 SUITE=main` or `SUITE=challenge` to compare them.
+
+Both routes scored 0.567 recall@3 on the main suite. On the challenge suite,
+TF–IDF scored 0.583 and LSA scored 0.292. Neither retrieved the general timber
+care note for the original walnut-board question, and both returned passages
+for both unanswerable challenge questions.
